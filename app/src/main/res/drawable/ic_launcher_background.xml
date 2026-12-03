@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Deep emerald-forest radial backdrop -->
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="46"
+                android:gradientRadius="68"
+                android:type="radial">
+                <item android:color="#1E4A31" android:offset="0.0" />
+                <item android:color="#10291B" android:offset="0.62" />
+                <item android:color="#08160E" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle designer topographic elevation contour rings -->
+    <path
+        android:pathData="M-8,28 C16,14 38,34 62,20 C82,8 98,18 116,12"
+        android:strokeWidth="0.9"
+        android:strokeColor="#28D4AF37" />
+    <path
+        android:pathData="M-8,46 C20,30 42,50 68,36 C88,26 102,38 116,32"
+        android:strokeWidth="0.8"
+        android:strokeColor="#22D4AF37" />
+    <path
+        android:pathData="M-8,78 C22,64 46,84 74,70 C92,62 104,72 116,66"
+        android:strokeWidth="0.9"
+        android:strokeColor="#28D4AF37" />
+    <path
+        android:pathData="M-8,94 C26,80 50,96 80,86 C96,80 106,88 116,84"
+        android:strokeWidth="0.8"
+        android:strokeColor="#20D4AF37" />
+</vector>

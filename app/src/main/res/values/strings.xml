@@ -1,0 +1,118 @@
+<resources>
+    <string name="app_name">Охотничий помощник</string>
+    <string name="app_subtitle">Заяц-русак • Кубань и Ставрополье</string>
+
+    <!-- Navigation -->
+    <string name="nav_map">Карта</string>
+    <string name="nav_scenarios">Сценарии</string>
+    <string name="nav_help">Справка</string>
+    <string name="nav_settings">Настройки</string>
+
+    <!-- Map & Spots -->
+    <string name="select_spot">Выбрать угодье</string>
+    <string name="draw_polygon">Новый полигон</string>
+    <string name="finish_polygon">Замкнуть (%1$d)</string>
+    <string name="cancel_drawing">Отмена</string>
+    <string name="undo_vertex">Шаг назад</string>
+    <string name="polygon_hint">Долгое нажатие на карте добавляет вершину полигона (минимум 3 точки)</string>
+    <string name="save_my_spot_title">Сохранить угодье</string>
+    <string name="my_spot_default_name">Моё угодье</string>
+    <string name="spot_name_label">Название угодья</string>
+    <string name="dominant_land_cover">Преобладающий тип угодий</string>
+    <string name="edge_shelter_present">Рядом лесополоса / канал по кромке</string>
+    <string name="save_and_calculate">Сохранить и рассчитать</string>
+    <string name="preset_oou_header">Общедоступные охотугодья (ООУ)</string>
+    <string name="custom_spots_header">Мои угодья</string>
+    <string name="import_boundary_file">Импорт границ (KML / KMZ / GeoJSON / GPX)</string>
+
+    <!-- Layers & Controls -->
+    <string name="layer_heatmap">Тепловая карта</string>
+    <string name="layer_isolines">Изолинии</string>
+    <string name="layer_both">Тепловая + изолинии</string>
+    <string name="basemap_osm">OSM Схема</string>
+    <string name="basemap_topo">Топорельеф</string>
+    <string name="basemap_satellite">Спутник</string>
+    <string name="prefetch_offline_map">Скачать карту офлайн</string>
+    <string name="field_waypoints_title">Полевые метки охотника</string>
+    <string name="wp_add_car">Отметить машину</string>
+    <string name="wp_add_flush">Подъём русака</string>
+    <string name="wp_add_tracks">Малик / жировка</string>
+    <string name="edit_land_cover">Тип угодий</string>
+    <string name="best_hours_48h">Окна выхода (48 ч):</string>
+    <string name="center_my_location">Моя геопозиция</string>
+    <string name="refresh_data">Обновить прогноз</string>
+    <string name="route_to_hotspot">Маршрут</string>
+    <string name="distance_to_hotspot">До точки лёжки: %1$s</string>
+    <string name="gps_disabled_hint">Включите геолокацию (GPS) в настройках телефона</string>
+    <string name="gps_permission_denied">Нет разрешения на доступ к геолокации</string>
+    <string name="gps_fix_failed">Не удалось получить GPS-сигнал, попробуйте на открытом месте</string>
+    <string name="no_navigator_app">Не найдено приложение навигации для открытия координат</string>
+    <string name="search_spots_hint">Поиск района или ООУ…</string>
+    <string name="filter_all">Все</string>
+    <string name="filter_stavropol">Ставрополье</string>
+    <string name="filter_krasnodar">Кубань</string>
+    <string name="filter_custom">Мои</string>
+
+    <!-- Time Slider & Compare -->
+    <string name="forecast_hour_now">Сейчас (0 ч)</string>
+    <string name="forecast_hour_plus">+%1$d ч (%2$s)</string>
+    <string name="compare_mode">Сравнить</string>
+    <string name="compare_slot_a">Срез А (+%1$d ч)</string>
+    <string name="compare_slot_b">Срез Б (+%1$d ч)</string>
+    <string name="compare_swap_tap">Тап для переключения А ⇄ Б</string>
+    <string name="save_scenario">В сценарии</string>
+    <string name="scenario_saved">Сценарий сохранён</string>
+
+    <!-- Offline & Status -->
+    <string name="offline_stale_banner">Данные устарели (%1$d ч назад) • офлайн-кеш</string>
+    <string name="offline_stale_less_than_hour">Данные устарели (&lt;1 ч назад) • офлайн-кеш</string>
+    <string name="loading_terrain_weather">Загрузка рельефа DEM и прогноза погоды…</string>
+
+    <!-- Confidence & Legend -->
+    <string name="confidence_high">Высокая вероятность</string>
+    <string name="confidence_medium">Средняя вероятность</string>
+    <string name="confidence_low">Низкая вероятность</string>
+    <string name="legend_title">Вероятность дневной лёжки</string>
+    <string name="tactical_advice_prefix">Тактика подхода:</string>
+
+    <!-- Land Cover Types -->
+    <string name="land_old_plowed">Старая пахота (протряхшая)</string>
+    <string name="land_shelterbelt">Лесополоса (край посадки)</string>
+    <string name="land_tall_weeds">Целина, бурьян, камыш</string>
+    <string name="land_winter_crops">Озимь (кормовое поле)</string>
+    <string name="land_stubble">Стерня (жировка / следы)</string>
+    <string name="land_artificial_relief">Дамбы, каналы, балки, карьеры</string>
+    <string name="land_mixed_steppe">Смешанная агростепь (авто)</string>
+
+    <!-- Scenarios Screen -->
+    <string name="scenarios_empty_title">Нет сохранённых сценариев</string>
+    <string name="scenarios_empty_desc">Выберите охотугодье и час прогноза на карте, затем нажмите «В сценарии», чтобы сохранить расчёт для выезда.</string>
+    <string name="scenario_open_on_map">Открыть на карте</string>
+    <string name="scenario_delete">Удалить</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_weights_title">Веса эвристик лёжки русака</string>
+    <string name="settings_weights_subtitle">Все коэффициенты применяются к расчёту слоя в реальном времени без перезапуска</string>
+    <string name="weight_dry_lowland">Сухо/тепло → низины и тень балок</string>
+    <string name="weight_rain_highground">Дождь/сырость → бугры, склоны, посадки</string>
+    <string name="weight_wind_leeward">Сильный ветер → подветренные склоны и затишье</string>
+    <string name="weight_frost_shelter">Мороз/снег → канавы, балки, густой бурьян</string>
+    <string name="weight_plowed_edge">Старая пахота в 80–150 м от лесополосы</string>
+    <string name="weight_shelterbelt_edge">Край лесополосы и искусственный рельеф</string>
+    <string name="weight_feeding_penalty">Штраф открытой озими и стерни (жировка)</string>
+    <string name="reset_weights">Сбросить веса по умолчанию</string>
+    <string name="settings_units_title">Единицы и интерфейс</string>
+    <string name="settings_wind_unit">Скорость ветра</string>
+    <string name="unit_ms">м/с</string>
+    <string name="unit_kmh">км/ч</string>
+    <string name="settings_language">Язык интерфейса</string>
+    <string name="lang_ru">Русский</string>
+    <string name="lang_en">English</string>
+    <string name="settings_zones_wms_title">Границы охотугодий и запретные зоны</string>
+    <string name="settings_show_zones_layer">Показывать слой запретных зон и границ</string>
+    <string name="settings_wms_url_label">URL регионального WMS / XYZ слоя (опционально)</string>
+    <string name="zones_sheet_title">Контроль границ («Анти-штраф»)</string>
+    <string name="zones_import_prohibited">Импорт ЗАПРЕТНОЙ зоны (ООПТ / ЗООР)</string>
+    <string name="zones_import_leased">Импорт чужого хозяйства (путёвка)</string>
+    <string name="zones_import_odou">Импорт разрешённого ОДОУ</string>
+</resources>

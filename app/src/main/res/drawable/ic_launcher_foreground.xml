@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer burnished-gold precision compass ring -->
+    <path
+        android:pathData="M54,21 A33,33 0 1,1 53.99,21 Z"
+        android:strokeWidth="2.4"
+        android:strokeColor="#D9AE4E" />
+
+    <!-- Inner subtle reticle ring -->
+    <path
+        android:pathData="M54,25.5 A28.5,28.5 0 1,1 53.99,25.5 Z"
+        android:strokeWidth="0.9"
+        android:strokeColor="#66F2D488" />
+
+    <!-- Optic crosshair cardinal ticks (N, E, S, W) -->
+    <path
+        android:pathData="M54,16 L54,25 M54,83 L54,92 M16,54 L25,54 M83,54 L92,54"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeColor="#F4D37B" />
+
+    <!-- Crimson-red North compass pointer chevron at 12 o'clock -->
+    <path
+        android:fillColor="#FF4321"
+        android:pathData="M54,17 L50.5,23.5 L57.5,23.5 Z" />
+
+    <!-- Diagonal compass rose ticks (NE, SE, SW, NW) -->
+    <path
+        android:pathData="M77.5,30.5 L73.5,34.5 M77.5,77.5 L73.5,73.5 M30.5,77.5 L34.5,73.5 M30.5,30.5 L34.5,34.5"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeColor="#B8D4AF37" />
+
+    <!-- Heraldic leaping steppe hare silhouette (metallic gold-ivory gradient) -->
+    <path android:pathData="M31,64 C33,57 40,51 49,50 C55,49 60,46 63,43 C62,36 62,30 65,28 C67,27 68,32 68,39 C70,33 74,29 76,31 C78,33 75,39 71,44 C75,45 78,48 77,51 C76,54 72,54 68,54 C69,59 73,64 76,68 C77,70 74,72 72,70 C68,66 64,61 61,58 C54,59 47,60 41,65 C39,67 36,72 33,73 C30,74 28,71 30,68 C31,66 32,65 31,64 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="76"
+                android:endY="72"
+                android:startX="34"
+                android:startY="28"
+                android:type="linear">
+                <item android:color="#FFF7DC" android:offset="0.0" />
+                <item android:color="#E8BE5A" android:offset="0.55" />
+                <item android:color="#B88324" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Fluffy tail highlight & crisp eye detail -->
+    <path
+        android:fillColor="#FFFDF5"
+        android:pathData="M30,62 A3.2,3.2 0 1,1 29.99,62 Z" />
+    <path
+        android:fillColor="#0D2216"
+        android:pathData="M71.5,47.5 A1.4,1.4 0 1,1 71.49,47.5 Z" />
+</vector>

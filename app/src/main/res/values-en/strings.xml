@@ -1,0 +1,118 @@
+<resources>
+    <string name="app_name">Hunter Assistant</string>
+    <string name="app_subtitle">European Hare • Kuban &amp; Stavropol</string>
+
+    <!-- Navigation -->
+    <string name="nav_map">Map</string>
+    <string name="nav_scenarios">Scenarios</string>
+    <string name="nav_help">Guide</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Map & Spots -->
+    <string name="select_spot">Select Ground</string>
+    <string name="draw_polygon">Draw Polygon</string>
+    <string name="finish_polygon">Close (%1$d)</string>
+    <string name="cancel_drawing">Cancel</string>
+    <string name="undo_vertex">Undo</string>
+    <string name="polygon_hint">Long-press on the map to add polygon vertices (at least 3 points)</string>
+    <string name="save_my_spot_title">Save Hunting Ground</string>
+    <string name="my_spot_default_name">My Hunting Ground</string>
+    <string name="spot_name_label">Ground Name</string>
+    <string name="dominant_land_cover">Dominant Land Cover</string>
+    <string name="edge_shelter_present">Adjacent shelterbelt / canal on border</string>
+    <string name="save_and_calculate">Save &amp; Calculate</string>
+    <string name="preset_oou_header">Public Hunting Grounds (OOU)</string>
+    <string name="custom_spots_header">My Hunting Grounds</string>
+    <string name="import_boundary_file">Import Boundaries (KML / KMZ / GeoJSON / GPX)</string>
+
+    <!-- Layers & Controls -->
+    <string name="layer_heatmap">Heatmap</string>
+    <string name="layer_isolines">Isolines</string>
+    <string name="layer_both">Heatmap + Isolines</string>
+    <string name="basemap_osm">OSM Standard</string>
+    <string name="basemap_topo">Topo Relief</string>
+    <string name="basemap_satellite">Satellite</string>
+    <string name="prefetch_offline_map">Download Offline Map</string>
+    <string name="field_waypoints_title">Hunter Field Waypoints</string>
+    <string name="wp_add_car">Mark Car Parking</string>
+    <string name="wp_add_flush">Hare Flush</string>
+    <string name="wp_add_tracks">Tracks / Feeding</string>
+    <string name="edit_land_cover">Land Cover</string>
+    <string name="best_hours_48h">48h Hunting Windows:</string>
+    <string name="center_my_location">My Location</string>
+    <string name="refresh_data">Refresh Forecast</string>
+    <string name="route_to_hotspot">Route</string>
+    <string name="distance_to_hotspot">To hotspot: %1$s</string>
+    <string name="gps_disabled_hint">Please enable GPS / Location in phone settings</string>
+    <string name="gps_permission_denied">Location permission denied</string>
+    <string name="gps_fix_failed">Could not acquire GPS fix, try outdoors</string>
+    <string name="no_navigator_app">No navigation app installed to open coordinates</string>
+    <string name="search_spots_hint">Search district or OOU…</string>
+    <string name="filter_all">All</string>
+    <string name="filter_stavropol">Stavropol</string>
+    <string name="filter_krasnodar">Kuban</string>
+    <string name="filter_custom">Mine</string>
+
+    <!-- Time Slider & Compare -->
+    <string name="forecast_hour_now">Now (0 h)</string>
+    <string name="forecast_hour_plus">+%1$d h (%2$s)</string>
+    <string name="compare_mode">Compare</string>
+    <string name="compare_slot_a">Slice A (+%1$d h)</string>
+    <string name="compare_slot_b">Slice B (+%1$d h)</string>
+    <string name="compare_swap_tap">Tap to toggle A ⇄ B</string>
+    <string name="save_scenario">Save Scenario</string>
+    <string name="scenario_saved">Scenario saved</string>
+
+    <!-- Offline & Status -->
+    <string name="offline_stale_banner">Data outdated (%1$d hours ago) • offline cache</string>
+    <string name="offline_stale_less_than_hour">Data outdated (&lt;1 hour ago) • offline cache</string>
+    <string name="loading_terrain_weather">Loading DEM relief &amp; weather forecast…</string>
+
+    <!-- Confidence & Legend -->
+    <string name="confidence_high">High probability</string>
+    <string name="confidence_medium">Medium probability</string>
+    <string name="confidence_low">Low probability</string>
+    <string name="legend_title">Daytime Bedding Probability</string>
+    <string name="tactical_advice_prefix">Stalking tactic:</string>
+
+    <!-- Land Cover Types -->
+    <string name="land_old_plowed">Old plowed field (weathered)</string>
+    <string name="land_shelterbelt">Shelterbelt edge (tree line)</string>
+    <string name="land_tall_weeds">Virgin steppe, tall weeds, reeds</string>
+    <string name="land_winter_crops">Winter crops (feeding field)</string>
+    <string name="land_stubble">Stubble (feeding / tracks)</string>
+    <string name="land_artificial_relief">Dams, canals, ravines, quarries</string>
+    <string name="land_mixed_steppe">Mixed agro-steppe (auto)</string>
+
+    <!-- Scenarios Screen -->
+    <string name="scenarios_empty_title">No Saved Scenarios</string>
+    <string name="scenarios_empty_desc">Select a hunting ground and forecast hour on the map, then tap “Save Scenario” to store it for offline field reference.</string>
+    <string name="scenario_open_on_map">Open on Map</string>
+    <string name="scenario_delete">Delete</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_weights_title">Hare Bedding Heuristic Weights</string>
+    <string name="settings_weights_subtitle">Weights update the probability engine in real time</string>
+    <string name="weight_dry_lowland">Dry &amp; warm → lowlands &amp; shaded ravines</string>
+    <string name="weight_rain_highground">Rain &amp; damp → knolls, slopes, shelterbelts</string>
+    <string name="weight_wind_leeward">Strong wind → leeward slopes &amp; calm edges</string>
+    <string name="weight_frost_shelter">Deep frost/snow → ditches, ravines, dense weeds</string>
+    <string name="weight_plowed_edge">Old plowed soil 80–150 m from tree line</string>
+    <string name="weight_shelterbelt_edge">Shelterbelt edge &amp; artificial relief</string>
+    <string name="weight_feeding_penalty">Open winter crops / stubble penalty</string>
+    <string name="reset_weights">Reset Default Weights</string>
+    <string name="settings_units_title">Units &amp; Language</string>
+    <string name="settings_wind_unit">Wind Speed Unit</string>
+    <string name="unit_ms">m/s</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="settings_language">Interface Language</string>
+    <string name="lang_ru">Русский</string>
+    <string name="lang_en">English</string>
+    <string name="settings_zones_wms_title">Hunting Boundaries &amp; Prohibited Zones</string>
+    <string name="settings_show_zones_layer">Show prohibited zones &amp; boundaries layer</string>
+    <string name="settings_wms_url_label">Regional WMS / XYZ tile URL (optional)</string>
+    <string name="zones_sheet_title">Boundary Control (No-Go Guard)</string>
+    <string name="zones_import_prohibited">Import PROHIBITED Zone (Sanctuary / ZOOR)</string>
+    <string name="zones_import_leased">Import Leased Ground (Permit Required)</string>
+    <string name="zones_import_odou">Import Permitted Public Ground (ODOU)</string>
+</resources>

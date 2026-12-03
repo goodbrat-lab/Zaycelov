@@ -1,0 +1,68 @@
+name: Build & Publish Android Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Тег релиза (например, v3.6.0)'
+        required: true
+        default: 'v3.6.0'
+      release_notes:
+        description: 'Описание изменений для уведомления в приложении'
+        required: false
+        default: 'Обновление «Охотничьего помощника» (Zaycelov).'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Decode Signing Keystore (if configured in GitHub Secrets)
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > zaycelov-release.jks
+
+      - name: Run Unit & Integration Tests
+        run: ./gradlew testDebugUnitTest --console=plain
+
+      - name: Build Signed Release APK
+        env:
+          ZAYCELOV_GITHUB_REPO: ${{ github.repository }}
+          ZAYCELOV_KEYSTORE_PATH: zaycelov-release.jks
+          ZAYCELOV_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ZAYCELOV_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ZAYCELOV_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --console=plain
+
+      - name: Prepare Release APK Artifact
+        id: prep
+        run: |
+          TAG="${{ github.event.inputs.tag_name || github.ref_name }}"
+          APK_NAME="Zaycelov-${TAG}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "${APK_NAME}"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.prep.outputs.tag }}
+          name: "Охотничий помощник ${{ steps.prep.outputs.tag }}"
+          body: ${{ github.event.inputs.release_notes || 'Автоматическая сборка релиза Zaycelov. Нажмите «Обновить» прямо в приложении для установки.' }}
+          files: ${{ steps.prep.outputs.apk_name }}
+          generate_release_notes: true
