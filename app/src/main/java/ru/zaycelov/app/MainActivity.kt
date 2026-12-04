@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -81,6 +82,7 @@ private enum class AppDestination {
     MAP,
     ENCYCLOPEDIA,
     AI_RANGER,
+    SETTINGS,
 }
 
 private enum class MapSubOverlay {
@@ -223,6 +225,15 @@ private fun ZaycelovRootApp(container: AppContainer) {
                             icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
                             label = { Text(if (isEn) "AI Ranger" else "ИИ Егерь", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         )
+                        NavigationBarItem(
+                            selected = currentTab == AppDestination.SETTINGS,
+                            onClick = {
+                                currentTab = AppDestination.SETTINGS
+                                mapOverlay = MapSubOverlay.NONE
+                            },
+                            icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                            label = { Text(stringResource(R.string.nav_settings), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        )
                     }
                 },
             ) { innerPadding ->
@@ -251,7 +262,10 @@ private fun ZaycelovRootApp(container: AppContainer) {
                         },
                         onOpenOfflineMaps = { mapOverlay = MapSubOverlay.OFFLINE_MAPS },
                         onOpenScenarios = { mapOverlay = MapSubOverlay.SCENARIOS },
-                        onOpenSettings = { mapOverlay = MapSubOverlay.SETTINGS },
+                        onOpenSettings = {
+                            mapOverlay = MapSubOverlay.NONE
+                            currentTab = AppDestination.SETTINGS
+                        },
                         onOpenCompassFull = { mapOverlay = MapSubOverlay.COMPASS_FULL },
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -351,6 +365,13 @@ private fun ZaycelovRootApp(container: AppContainer) {
                                             useGpsLocation = false,
                                         )
                                     },
+                                    onOpenAiSettings = { currentTab = AppDestination.SETTINGS },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+
+                                AppDestination.SETTINGS -> SettingsScreen(
+                                    viewModel = settingsViewModel,
+                                    aiViewModel = aiRangerViewModel,
                                     modifier = Modifier.fillMaxSize(),
                                 )
 

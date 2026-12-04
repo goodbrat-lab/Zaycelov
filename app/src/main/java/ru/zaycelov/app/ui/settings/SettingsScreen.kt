@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,6 +59,8 @@ import ru.zaycelov.app.data.local.WindSpeedUnit
 import ru.zaycelov.app.data.update.AppUpdateManager
 import ru.zaycelov.app.data.update.AppUpdateState
 import ru.zaycelov.app.domain.model.HeuristicWeights
+import ru.zaycelov.app.ui.ai.AiAndProxySettingsSection
+import ru.zaycelov.app.ui.ai.AiRangerViewModel
 import java.util.Locale
 
 class SettingsViewModel(
@@ -143,6 +146,7 @@ class SettingsViewModel(
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    aiViewModel: AiRangerViewModel? = null,
     modifier: Modifier = Modifier,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -153,10 +157,17 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        Text(
+            text = if (settings.language == AppLanguage.EN) "Settings & App Info" else "Настройки и о приложении",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+
         // ==================== 0. HUNTER PROFILE CARD ====================
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -187,7 +198,15 @@ fun SettingsScreen(
             }
         }
 
-        // ==================== 1. OTA UPDATE FROM GITHUB CARD ====================
+        // ==================== 1. AI RANGER & PROXY (SOCKS5 / HTTP) ====================
+        aiViewModel?.let { aiVm ->
+            AiAndProxySettingsSection(
+                aiViewModel = aiVm,
+                isEn = settings.language == AppLanguage.EN,
+            )
+        }
+
+        // ==================== 2. APP INFO & OTA UPDATE FROM GITHUB CARD ====================
         Card(
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,

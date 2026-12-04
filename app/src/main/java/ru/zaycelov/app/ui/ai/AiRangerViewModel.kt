@@ -36,6 +36,7 @@ data class AiRangerUiState(
     val proxyStatusMessage: String? = null,
     val authFeedbackMessage: String? = null,
     val showAdvancedConfig: Boolean = false,
+    val webSearchEnabled: Boolean = true,
 )
 
 class AiRangerViewModel(
@@ -61,6 +62,10 @@ class AiRangerViewModel(
 
     fun toggleAdvancedConfig() {
         _uiState.update { it.copy(showAdvancedConfig = !it.showAdvancedConfig, authFeedbackMessage = null) }
+    }
+
+    fun toggleWebSearch() {
+        _uiState.update { it.copy(webSearchEnabled = !it.webSearchEnabled) }
     }
 
     fun setShowEmbeddedWebView(visible: Boolean) {
@@ -290,9 +295,9 @@ class AiRangerViewModel(
         if (config.apiKeyOrToken.isBlank()) {
             val offlineBrief = AiHuntContextBuilder.buildOfflineTacticalBriefing(mapUiState, language)
             val webHint = if (language == AppLanguage.EN) {
-                "To chat directly inside this window without API keys, tap «Sign In via OAuth» above, or tap «Sign In to ${config.provider.displayNameEn} Account» to open your personal account with all sector data pre-copied.\n\nInstant local briefing:\n$offlineBrief"
+                "Connect ${config.provider.displayNameEn} (API Key / OAuth) & Proxy in the «Settings» tab to chat with AI directly inside the app.\n\nInstant local briefing:\n$offlineBrief"
             } else {
-                "Для работы по вашему обычному Логину и Паролю нажмите кнопку «Войти в аккаунт ${config.provider.displayNameRu}» выше (или «Единый OAuth-вход»). А ниже — мгновенный локальный расчёт по вашему участку:\n\n$offlineBrief"
+                "Подключите ${config.provider.displayNameRu} (API-ключ или OAuth) и при необходимости прокси во вкладке «Настройки», чтобы общаться с ИИ прямо в этом окне.\n\nМгновенный локальный расчёт по вашему участку:\n$offlineBrief"
             }
             val reply = AiChatMessage(
                 id = "a_${UUID.randomUUID().toString().take(8)}",
@@ -315,6 +320,7 @@ class AiRangerViewModel(
                 systemPrompt = systemPrompt,
                 history = historyBefore,
                 userMessage = clean,
+                enableWebSearch = currentState.webSearchEnabled,
             )
             result.fold(
                 onSuccess = { reply ->

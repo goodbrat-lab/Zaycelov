@@ -100,7 +100,8 @@ class AiRangerClient(
                 .url("https://openrouter.ai/api/v1/auth/keys")
                 .post(payload.toRequestBody(jsonMediaType))
                 .build()
-            httpClient.newCall(req).execute().use { resp ->
+            val cfg = store.currentConfig()
+            clientFor(cfg).newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
                     return@withContext Result.failure(IOException("OAuth HTTP ${resp.code}: ${extractErrorMessage(raw)}"))
@@ -241,11 +242,12 @@ class AiRangerClient(
         systemPrompt: String,
         history: List<AiChatMessage>,
         userMessage: String,
+        enableWebSearch: Boolean = true,
     ): Result<AiReplyResult> = withContext(Dispatchers.IO) {
         val token = config.apiKeyOrToken.trim()
         if (token.isBlank()) {
             return@withContext Result.failure(
-                IllegalStateException("Прямой токен не подключён — войдите в аккаунт кнопкой выше или укажите API-ключ."),
+                IllegalStateException("ИИ не подключён — настройте ключ или OAuth в разделе «Настройки»."),
             )
         }
 
@@ -265,6 +267,7 @@ class AiRangerClient(
                     systemPrompt = systemPrompt,
                     history = recentHistory,
                     userMessage = userMessage,
+                    enableWebSearch = enableWebSearch,
                 )
 
                 AiProviderFamily.CLAUDE -> callAnthropicClaude(
@@ -311,6 +314,7 @@ class AiRangerClient(
         systemPrompt: String,
         history: List<AiChatMessage>,
         userMessage: String,
+        enableWebSearch: Boolean = true,
     ): String {
         val url = "${baseUrl.trimEnd('/')}/v1beta/models/$model:generateContent?key=$apiKey"
         val payload = buildJsonObject {
@@ -350,11 +354,21 @@ class AiRangerClient(
                     }
                 },
             )
+            if (enableWebSearch) {
+                put(
+                    "tools",
+                    buildJsonArray {
+                        addJsonObject {
+                            put("google_search", buildJsonObject {})
+                        }
+                    },
+                )
+            }
             put(
                 "generationConfig",
                 buildJsonObject {
                     put("temperature", 0.35)
-                    put("maxOutputTokens", 1600)
+                    put("maxOutputTokens", 1800)
                 },
             )
         }.toString()
@@ -370,8 +384,8 @@ class AiRangerClient(
                 throw IOException("Gemini HTTP ${response.code}: ${extractErrorMessage(raw)}")
             }
             val root = json.parseToJsonElement(raw).jsonObject
-            val candidates = root["candidates"]?.jsonArray
-            val firstText = candidates?.firstOrNull()?.jsonObject
+            val firstCandidate = root["candidates"]?.jsonArray?.firstOrNull()?.jsonObject
+            val firstText = firstCandidate
                 ?.get("content")?.jsonObject
                 ?.get("parts")?.jsonArray
                 ?.mapNotNull { it.jsonObject["text"]?.jsonPrimitive?.contentOrNull }
@@ -379,7 +393,25 @@ class AiRangerClient(
             if (firstText.isNullOrBlank()) {
                 throw IOException("Gemini вернул пустой ответ.")
             }
-            return firstText
+            // Append live Google Search grounding citations if Gemini used web search
+            val sources = firstCandidate["groundingMetadata"]?.jsonObject
+                ?.get("groundingChunks")?.jsonArray
+                ?.mapNotNull { chunk ->
+                    val web = chunk.jsonObject["web"]?.jsonObject ?: return@mapNotNull null
+                    val title = web["title"]?.jsonPrimitive?.contentOrNull.orEmpty().trim()
+                    val uri = web["uri"]?.jsonPrimitive?.contentOrNull.orEmpty().trim()
+                    if (uri.startsWith("http")) {
+                        if (title.isNotBlank()) "• $title ($uri)" else "• $uri"
+                    } else null
+                }
+                ?.distinct()
+                ?.take(4)
+                .orEmpty()
+            return if (sources.isNotEmpty()) {
+                "$firstText\n\n🌐 Источники из интернета:\n${sources.joinToString("\n")}"
+            } else {
+                firstText
+            }
         }
     }
 

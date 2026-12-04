@@ -1,7 +1,9 @@
 package ru.zaycelov.app.ui.encyclopedia
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,6 +29,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,12 +53,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import okhttp3.OkHttpClient
 import ru.zaycelov.app.data.knowledge.GameSpeciesCatalog
 import ru.zaycelov.app.data.knowledge.OkhotminimumArticle
@@ -431,6 +443,15 @@ private fun SpeciesArticleSheetContent(
     val literaryExcerpt = remember(species.id) {
         OkhotminimumLibrary.getLiteraryExcerptForSpecies(species.id)
     }
+    val lookalikeComparison = remember(species.id) {
+        OkhotminimumLibrary.getLookalikeComparisonForSpecies(species.id)
+    }
+    val photos by WildlifePhotoLoader.rememberSpeciesGallery(species, okHttpClient, maxPhotos = 3)
+    var fullscreenPhotoIndex by remember { mutableStateOf<Int?>(null) }
+
+    // Total gallery pages = real wildlife photos + 1 anatomical silhouette & track card
+    val totalPages = photos.size + 1
+    val pagerState = rememberPagerState(pageCount = { totalPages })
 
     Column(
         modifier = Modifier
@@ -458,14 +479,117 @@ private fun SpeciesArticleSheetContent(
             }
         }
 
-        // Large hero wildlife photo / detailed field-guide artwork banner!
-        SpeciesVisualBox(
-            species = species,
-            okHttpClient = okHttpClient,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(210.dp),
-        )
+        // Interactive swipeable multi-photo gallery (up to 3 real photos + anatomical/track slide) with tap-to-zoom!
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .clip(RoundedCornerShape(16.dp)),
+            ) { page ->
+                if (page < photos.size) {
+                    val item = photos[page]
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0xFF101914))
+                            .clickable { fullscreenPhotoIndex = page },
+                    ) {
+                        Image(
+                            bitmap = item.bitmap,
+                            contentDescription = item.captionRu,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.62f),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(8.dp),
+                        ) {
+                            Text(
+                                text = "${page + 1}/${photos.size} • ${item.captionRu}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.62f),
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ZoomIn,
+                                contentDescription = "Увеличить",
+                                tint = Color.White,
+                                modifier = Modifier
+                                    .padding(6.dp)
+                                    .size(18.dp),
+                            )
+                        }
+                    }
+                } else {
+                    // Dedicated offline anatomical silhouette + enlarged track diagram slide
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    ) {
+                        DetailedSpeciesArtwork(
+                            species = species,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.65f),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(8.dp),
+                        ) {
+                            Text(
+                                text = "Схематический профиль (офлайн-определитель)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Page indicator dots + swipe hint
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(totalPages) { idx ->
+                    val selected = pagerState.currentPage == idx
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .size(if (selected) 8.dp else 6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                            ),
+                    )
+                }
+                if (photos.isNotEmpty()) {
+                    Text(
+                        text = "  •  листайте фото или нажмите для увеличения",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
 
         Button(
             onClick = onSelectForMap,
@@ -509,7 +633,28 @@ private fun SpeciesArticleSheetContent(
 
         ArticleBlock("Внешний вид и полевые признаки", species.appearanceRu)
 
-        // Track diagram alongside detailed tracking description!
+        // Dedicated visual identification comparison block ("How NOT to confuse with other species")
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "🔍 Как не спутать с другими видами",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                Text(
+                    text = lookalikeComparison,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
+        }
+
+        // Enlarged track diagram alongside detailed tracking description!
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             shape = RoundedCornerShape(12.dp),
@@ -522,11 +667,11 @@ private fun SpeciesArticleSheetContent(
             ) {
                 SpeciesTrackDiagram(
                     silhouette = species.silhouette,
-                    modifier = Modifier.size(74.dp),
+                    modifier = Modifier.size(92.dp),
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "Следы, малик и приметы присутствия",
+                        text = "🐾 Следы, малик и приметы присутствия",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -567,6 +712,94 @@ private fun SpeciesArticleSheetContent(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
+
+    // Fullscreen pinch-to-zoom lightbox when user taps any wildlife photo!
+    fullscreenPhotoIndex?.let { startIdx ->
+        if (photos.isNotEmpty()) {
+            FullscreenWildlifePhotoDialog(
+                photos = photos,
+                initialIndex = startIdx.coerceIn(0, photos.lastIndex),
+                onDismiss = { fullscreenPhotoIndex = null },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FullscreenWildlifePhotoDialog(
+    photos: List<SpeciesPhotoItem>,
+    initialIndex: Int,
+    onDismiss: () -> Unit,
+) {
+    val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { photos.size })
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black),
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+            ) { idx ->
+                var scale by remember(idx) { mutableFloatStateOf(1f) }
+                var offset by remember(idx) { mutableStateOf(Offset.Zero) }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(idx) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                val newScale = (scale * zoom).coerceIn(1f, 4f)
+                                scale = newScale
+                                offset = if (newScale > 1f) {
+                                    Offset(offset.x + pan.x, offset.y + pan.y)
+                                } else {
+                                    Offset.Zero
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        bitmap = photos[idx].bitmap,
+                        contentDescription = photos[idx].captionRu,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(
+                                scaleX = scale,
+                                scaleY = scale,
+                                translationX = offset.x,
+                                translationY = offset.y,
+                            ),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "${pagerState.currentPage + 1}/${photos.size} • ${photos[pagerState.currentPage].captionRu}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.Close, contentDescription = "Закрыть", tint = Color.White)
+                }
+            }
+        }
     }
 }
 
