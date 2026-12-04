@@ -35,6 +35,9 @@ import ru.zaycelov.app.data.terrain.TerrainRepository
 import ru.zaycelov.app.data.weather.WeatherRepository
 import ru.zaycelov.app.domain.logic.GeofenceSafetyChecker
 import ru.zaycelov.app.domain.logic.HareBeddingProbabilityEngine
+import ru.zaycelov.app.domain.logic.NavigationRouteState
+import ru.zaycelov.app.domain.logic.RouteNavigationEngine
+import ru.zaycelov.app.domain.logic.RouteWaypoint
 import ru.zaycelov.app.domain.logic.SolarLunarCalculator
 import ru.zaycelov.app.domain.logic.SolarLunarInfo
 import ru.zaycelov.app.domain.model.FieldWaypoint
@@ -145,6 +148,8 @@ data class MapUiState(
     val userLocation: GeoPoint? = null,
     val isLiveGpsTracking: Boolean = false,
     val isLocating: Boolean = false,
+    val routeState: NavigationRouteState = NavigationRouteState(),
+    val routeGeoJson: String = LocalMapsRepository.EMPTY_FEATURE_COLLECTION,
     val userSettings: UserSettings = UserSettings(),
 ) {
     val activeWeather: WeatherSnapshot?
@@ -561,9 +566,25 @@ class MapViewModel(
                 zones = state.activeZones,
                 activeMacroZone = state.selectedMacroZone,
             )
+            val updatedRoute = if (state.routeState.isNavigating) {
+                RouteNavigationEngine.updateNavigationProgress(
+                    state = state.routeState,
+                    currentLocation = point,
+                    headingDeg = null,
+                )
+            } else {
+                state.routeState
+            }
+            val updatedRouteGeoJson = if (updatedRoute.hasRoute || updatedRoute.breadcrumbTrack.isNotEmpty()) {
+                RouteNavigationEngine.buildRouteGeoJson(updatedRoute, point)
+            } else {
+                state.routeGeoJson
+            }
             state.copy(
                 userLocation = point,
                 geofenceAlert = alert,
+                routeState = updatedRoute,
+                routeGeoJson = updatedRouteGeoJson,
                 boundaryGeoJson = ProbabilityGeoJsonBuilder.buildSpotBoundaryGeoJson(
                     spot = state.selectedSpot,
                     draftVertices = state.draftVertices,
@@ -603,6 +624,10 @@ class MapViewModel(
      */
     fun onMapTap(point: GeoPoint) {
         val state = _uiState.value
+        if (state.routeState.isBuildingRoute) {
+            addRouteWaypoint(point)
+            return
+        }
         if (state.isDrawingPolygon && state.isFourPointMode) {
             val updated = (state.draftVertices + point).take(4)
             _uiState.update { cur ->
@@ -1336,6 +1361,191 @@ class MapViewModel(
                     boundaryGeoJson = computed.boundaryGeoJson,
                 )
             }
+        }
+    }
+
+    // ==================== CLASSIC ROUTE NAVIGATION & VOICE GUIDANCE ====================
+
+    fun toggleRouteBuilder() {
+        _uiState.update { state ->
+            val nextBuilding = !state.routeState.isBuildingRoute
+            val nextRoute = state.routeState.copy(
+                isBuildingRoute = nextBuilding,
+                isNavigating = if (nextBuilding) false else state.routeState.isNavigating,
+            )
+            state.copy(
+                routeState = nextRoute,
+                routeGeoJson = RouteNavigationEngine.buildRouteGeoJson(nextRoute, state.userLocation),
+            )
+        }
+    }
+
+    fun addRouteWaypoint(point: GeoPoint? = null, customLabel: String? = null) {
+        _uiState.update { state ->
+            val targetPt = point ?: state.liveCameraCenter
+            val idx = state.routeState.waypoints.size + 1
+            val wp = RouteWaypoint(
+                id = "wp_${UUID.randomUUID().toString().take(8)}",
+                label = customLabel?.takeIf { it.isNotBlank() } ?: "Точка $idx",
+                location = targetPt,
+            )
+            val updatedWps = state.routeState.waypoints + wp
+            val totalM = RouteNavigationEngine.totalRouteDistanceM(updatedWps, state.userLocation)
+            val nextRoute = state.routeState.copy(
+                isBuildingRoute = true,
+                waypoints = updatedWps,
+                totalRemainingM = totalM,
+            )
+            state.copy(
+                routeState = nextRoute,
+                routeGeoJson = RouteNavigationEngine.buildRouteGeoJson(nextRoute, state.userLocation),
+            )
+        }
+    }
+
+    fun undoLastRouteWaypoint() {
+        _uiState.update { state ->
+            val updatedWps = state.routeState.waypoints.dropLast(1)
+            val totalM = RouteNavigationEngine.totalRouteDistanceM(updatedWps, state.userLocation)
+            val nextRoute = state.routeState.copy(
+                waypoints = updatedWps,
+                totalRemainingM = totalM,
+            )
+            state.copy(
+                routeState = nextRoute,
+                routeGeoJson = RouteNavigationEngine.buildRouteGeoJson(nextRoute, state.userLocation),
+            )
+        }
+    }
+
+    fun buildAutoHuntingRoute() {
+        _uiState.update { state ->
+            val start = state.userLocation ?: state.selectedSpot.center
+            val hotspots = state.activeProbabilityGrid?.topHotspots.orEmpty()
+                .take(3)
+                .mapIndexed { idx, zone ->
+                    "Топ-точка #${idx + 1} (${(zone.probability * 100.0).roundToInt()}%)" to zone.center
+                }
+            val candidates = hotspots.ifEmpty {
+                listOf("Центр угодья" to state.selectedSpot.center)
+            }
+            val loop = RouteNavigationEngine.buildAutoHuntingLoop(
+                startPoint = start,
+                topHotspots = candidates,
+                carParking = state.carParkingWaypoint?.location,
+            )
+            val totalM = RouteNavigationEngine.totalRouteDistanceM(loop, start)
+            val nextRoute = state.routeState.copy(
+                isBuildingRoute = true,
+                isNavigating = false,
+                waypoints = loop,
+                currentTargetIndex = 0,
+                totalRemainingM = totalM,
+                spokenMilestones = emptySet(),
+            )
+            state.copy(
+                routeState = nextRoute,
+                routeGeoJson = RouteNavigationEngine.buildRouteGeoJson(nextRoute, state.userLocation),
+                snackbarMessage = "Авто-маршрут: ${loop.size} т., ${RouteNavigationEngine.formatDistanceRu(totalM)}",
+            )
+        }
+    }
+
+    fun startRouteNavigation() {
+        _uiState.update { state ->
+            val wps = state.routeState.waypoints
+            if (wps.isEmpty()) {
+                return@update state.copy(snackbarMessage = "Сначала добавьте точки маршрута или нажмите «Авто-обход»")
+            }
+            val startPos = state.userLocation ?: state.liveCameraCenter
+            val firstWp = wps.first()
+            val firstDist = RouteNavigationEngine.distanceMeters(startPos, firstWp.location)
+            val firstBearing = RouteNavigationEngine.bearingDegrees(startPos, firstWp.location)
+            val totalM = RouteNavigationEngine.totalRouteDistanceM(wps, startPos)
+            val eta = (totalM / 0.97 / 60.0).roundToInt().coerceAtLeast(1)
+            val startSpeech = "Маршрут начат! Всего точек: ${wps.size}, дистанция ${RouteNavigationEngine.formatDistanceSpokenRu(totalM)}. Первая цель — ${firstWp.label}, ${RouteNavigationEngine.cardinalDirectionRu(firstBearing)}, ${RouteNavigationEngine.formatDistanceSpokenRu(firstDist)}."
+
+            val nextRoute = state.routeState.copy(
+                isBuildingRoute = false,
+                isNavigating = true,
+                waypoints = wps.map { it.copy(isReached = false) },
+                currentTargetIndex = 0,
+                breadcrumbTrack = state.userLocation?.let { listOf(it) } ?: emptyList(),
+                distanceToNextM = firstDist,
+                totalRemainingM = totalM,
+                bearingToNextDeg = firstBearing,
+                relativeTurnRu = RouteNavigationEngine.cardinalDirectionRu(firstBearing).replaceFirstChar { it.uppercase() },
+                etaMinutes = eta,
+                lastAnnouncement = startSpeech,
+                announcementSeq = state.routeState.announcementSeq + 1,
+                spokenMilestones = emptySet(),
+            )
+            state.copy(
+                isLiveGpsTracking = true,
+                routeState = nextRoute,
+                routeGeoJson = RouteNavigationEngine.buildRouteGeoJson(nextRoute, state.userLocation),
+            )
+        }
+    }
+
+    fun skipToNextRouteWaypoint() {
+        _uiState.update { state ->
+            val rs = state.routeState
+            if (!rs.isNavigating || rs.waypoints.isEmpty()) return@update state
+            val nextIdx = (rs.currentTargetIndex + 1).coerceAtMost(rs.waypoints.lastIndex)
+            val wps = rs.waypoints.mapIndexed { i, wp -> if (i < nextIdx) wp.copy(isReached = true) else wp }
+            val nextWp = wps[nextIdx]
+            val pos = state.userLocation ?: state.liveCameraCenter
+            val dist = RouteNavigationEngine.distanceMeters(pos, nextWp.location)
+            val bearing = RouteNavigationEngine.bearingDegrees(pos, nextWp.location)
+            val speech = "Переключаюсь на точку ${nextWp.label}, ${RouteNavigationEngine.cardinalDirectionRu(bearing)}, ${RouteNavigationEngine.formatDistanceSpokenRu(dist)}."
+            val nextRoute = rs.copy(
+                waypoints = wps,
+                currentTargetIndex = nextIdx,
+                distanceToNextM = dist,
+                bearingToNextDeg = bearing,
+                relativeTurnRu = RouteNavigationEngine.cardinalDirectionRu(bearing).replaceFirstChar { it.uppercase() },
+                lastAnnouncement = speech,
+                announcementSeq = rs.announcementSeq + 1,
+            )
+            state.copy(
+                routeState = nextRoute,
+                routeGeoJson = RouteNavigationEngine.buildRouteGeoJson(nextRoute, state.userLocation),
+            )
+        }
+    }
+
+    fun stopRouteNavigation() {
+        _uiState.update { state ->
+            val nextRoute = state.routeState.copy(
+                isNavigating = false,
+                isBuildingRoute = false,
+                lastAnnouncement = "Навигация по маршруту остановлена.",
+                announcementSeq = state.routeState.announcementSeq + 1,
+            )
+            state.copy(
+                routeState = nextRoute,
+                routeGeoJson = RouteNavigationEngine.buildRouteGeoJson(nextRoute, state.userLocation),
+            )
+        }
+    }
+
+    fun clearRoute() {
+        _uiState.update { state ->
+            state.copy(
+                routeState = NavigationRouteState(voiceEnabled = state.routeState.voiceEnabled),
+                routeGeoJson = LocalMapsRepository.EMPTY_FEATURE_COLLECTION,
+            )
+        }
+    }
+
+    fun toggleRouteVoiceGuidance() {
+        _uiState.update { state ->
+            val nextEnabled = !state.routeState.voiceEnabled
+            state.copy(
+                routeState = state.routeState.copy(voiceEnabled = nextEnabled),
+                snackbarMessage = if (nextEnabled) "🔊 Голосовой помощник включён" else "🔇 Голосовой помощник выключен",
+            )
         }
     }
 

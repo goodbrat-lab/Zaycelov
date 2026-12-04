@@ -127,7 +127,7 @@ fun OnboardingScreen(
             when (step) {
                 0 -> {
                     Text(
-                        text = "Добро пожаловать в «Охотничий помощник»!",
+                        text = "Добро пожаловать в «ОхотГид»!",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )

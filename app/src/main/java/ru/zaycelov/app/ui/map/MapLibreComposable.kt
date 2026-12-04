@@ -55,6 +55,13 @@ private const val SOURCE_HEATMAP = "zaycelov-heatmap-source"
 private const val SOURCE_ISOLINES = "zaycelov-isolines-source"
 private const val SOURCE_BOUNDARY = "zaycelov-boundary-source"
 private const val SOURCE_ZONES = "zaycelov-zones-source"
+private const val SOURCE_ROUTE = "zaycelov-route-source"
+
+private const val LAYER_ROUTE_PLANNED = "zaycelov-route-planned"
+private const val LAYER_ROUTE_BREADCRUMB = "zaycelov-route-breadcrumb"
+private const val LAYER_ROUTE_WP_PENDING = "zaycelov-route-wp-pending"
+private const val LAYER_ROUTE_WP_ACTIVE = "zaycelov-route-wp-active"
+private const val LAYER_ROUTE_WP_DONE = "zaycelov-route-wp-done"
 
 private const val LAYER_GARMIN_FOREST = "zaycelov-garmin-forest"
 private const val LAYER_GARMIN_WATER_POLY = "zaycelov-garmin-water-poly"
@@ -106,6 +113,7 @@ fun MapLibreView(
     heatmapGeoJson: String,
     isolinesGeoJson: String,
     boundaryGeoJson: String,
+    routeGeoJson: String = """{"type":"FeatureCollection","features":[]}""",
     cameraTarget: GeoPoint,
     cameraZoom: Double,
     cameraMoveVersion: Int,
@@ -188,6 +196,7 @@ fun MapLibreView(
                 heatmapGeoJson = heatmapGeoJson,
                 isolinesGeoJson = isolinesGeoJson,
                 boundaryGeoJson = boundaryGeoJson,
+                routeGeoJson = routeGeoJson,
                 layerDisplayMode = layerDisplayMode,
             )
             appliedStyleKey.value = desiredStyleKey
@@ -203,6 +212,7 @@ fun MapLibreView(
         heatmapGeoJson,
         isolinesGeoJson,
         boundaryGeoJson,
+        routeGeoJson,
         layerDisplayMode,
         styleReadyVersion.value,
     ) {
@@ -215,6 +225,7 @@ fun MapLibreView(
         (style.getSourceAs<GeoJsonSource>(SOURCE_HEATMAP))?.setGeoJson(heatmapGeoJson)
         (style.getSourceAs<GeoJsonSource>(SOURCE_ISOLINES))?.setGeoJson(isolinesGeoJson)
         (style.getSourceAs<GeoJsonSource>(SOURCE_BOUNDARY))?.setGeoJson(boundaryGeoJson)
+        (style.getSourceAs<GeoJsonSource>(SOURCE_ROUTE))?.setGeoJson(routeGeoJson)
 
         val showHeatmap = layerDisplayMode == LayerDisplayMode.HEATMAP_AND_ISOLINES ||
             layerDisplayMode == LayerDisplayMode.HEATMAP_ONLY
@@ -283,6 +294,7 @@ private fun setupOverlaySourcesAndLayers(
     heatmapGeoJson: String,
     isolinesGeoJson: String,
     boundaryGeoJson: String,
+    routeGeoJson: String,
     layerDisplayMode: LayerDisplayMode,
 ) {
     style.addSource(GeoJsonSource(SOURCE_LOCAL_TOPO, localTopoGeoJson))
@@ -290,6 +302,7 @@ private fun setupOverlaySourcesAndLayers(
     style.addSource(GeoJsonSource(SOURCE_HEATMAP, heatmapGeoJson))
     style.addSource(GeoJsonSource(SOURCE_ISOLINES, isolinesGeoJson))
     style.addSource(GeoJsonSource(SOURCE_BOUNDARY, boundaryGeoJson))
+    style.addSource(GeoJsonSource(SOURCE_ROUTE, routeGeoJson))
 
     // --- Garmin .img & Local .osm Vector Cartography Layers ---
     style.addLayer(
@@ -558,6 +571,73 @@ private fun setupOverlaySourcesAndLayers(
                 iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                 iconAllowOverlap(true),
                 iconIgnorePlacement(true),
+            ),
+    )
+
+    // --- Classic Hunting Route Navigation Layers (Planned Route + Walked Track + Waypoints) ---
+    style.addLayer(
+        LineLayer(LAYER_ROUTE_BREADCRUMB, SOURCE_ROUTE)
+            .withFilter(Expression.eq(Expression.get("kind"), Expression.literal("route_breadcrumb")))
+            .withProperties(
+                lineColor(Color.parseColor("#69F0AE")),
+                lineWidth(3.6f),
+                lineCap(Property.LINE_CAP_ROUND),
+                lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+    )
+    style.addLayer(
+        LineLayer(LAYER_ROUTE_PLANNED, SOURCE_ROUTE)
+            .withFilter(Expression.eq(Expression.get("kind"), Expression.literal("route_planned")))
+            .withProperties(
+                lineColor(Color.parseColor("#00E5FF")),
+                lineWidth(4.6f),
+                lineCap(Property.LINE_CAP_ROUND),
+                lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+    )
+    style.addLayer(
+        CircleLayer(LAYER_ROUTE_WP_DONE, SOURCE_ROUTE)
+            .withFilter(
+                Expression.all(
+                    Expression.eq(Expression.get("kind"), Expression.literal("route_wp")),
+                    Expression.eq(Expression.get("status"), Expression.literal("done")),
+                ),
+            )
+            .withProperties(
+                circleRadius(6.5f),
+                circleColor(Color.parseColor("#4CAF50")),
+                circleStrokeColor(Color.WHITE),
+                circleStrokeWidth(2.0f),
+            ),
+    )
+    style.addLayer(
+        CircleLayer(LAYER_ROUTE_WP_PENDING, SOURCE_ROUTE)
+            .withFilter(
+                Expression.all(
+                    Expression.eq(Expression.get("kind"), Expression.literal("route_wp")),
+                    Expression.eq(Expression.get("status"), Expression.literal("pending")),
+                ),
+            )
+            .withProperties(
+                circleRadius(7.5f),
+                circleColor(Color.parseColor("#FFD54F")),
+                circleStrokeColor(Color.parseColor("#1B2E20")),
+                circleStrokeWidth(2.2f),
+            ),
+    )
+    style.addLayer(
+        CircleLayer(LAYER_ROUTE_WP_ACTIVE, SOURCE_ROUTE)
+            .withFilter(
+                Expression.all(
+                    Expression.eq(Expression.get("kind"), Expression.literal("route_wp")),
+                    Expression.eq(Expression.get("status"), Expression.literal("active")),
+                ),
+            )
+            .withProperties(
+                circleRadius(9.5f),
+                circleColor(Color.parseColor("#FF6D00")),
+                circleStrokeColor(Color.WHITE),
+                circleStrokeWidth(2.8f),
             ),
     )
 }

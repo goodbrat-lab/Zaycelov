@@ -34,7 +34,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AddLocationAlt
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -50,12 +53,16 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.PinDrop
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.SatelliteAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WarningAmber
@@ -83,6 +90,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -169,6 +177,17 @@ fun MapScreen(
 
     val spotAreaHa = remember(uiState.selectedSpot.polygon) {
         GeoPoint.polygonAreaHectares(uiState.selectedSpot.polygon)
+    }
+
+    val voiceAssistant = remember(context) { VoiceNavigationAssistant(context) }
+    DisposableEffect(voiceAssistant) {
+        onDispose { voiceAssistant.shutdown() }
+    }
+    LaunchedEffect(uiState.routeState.announcementSeq) {
+        val speech = uiState.routeState.lastAnnouncement
+        if (uiState.routeState.announcementSeq > 0 && uiState.routeState.voiceEnabled && !speech.isNullOrBlank()) {
+            voiceAssistant.speak(speech)
+        }
     }
 
     fun triggerLocationFix() {
@@ -268,6 +287,7 @@ fun MapScreen(
             heatmapGeoJson = uiState.heatmapGeoJson,
             isolinesGeoJson = uiState.isolinesGeoJson,
             boundaryGeoJson = uiState.boundaryGeoJson,
+            routeGeoJson = uiState.routeGeoJson,
             cameraTarget = uiState.cameraTarget,
             cameraZoom = uiState.cameraZoom,
             cameraMoveVersion = uiState.cameraMoveVersion,
@@ -338,6 +358,20 @@ fun MapScreen(
                     }
                 }
 
+                FilledTonalIconButton(
+                    onClick = { viewModel.toggleRouteBuilder() },
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Route,
+                        contentDescription = if (isEn) "Route Navigation" else "Маршрут",
+                        tint = if (uiState.routeState.isBuildingRoute || uiState.routeState.isNavigating) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+
                 FilledTonalButton(
                     onClick = {
                         if (uiState.isDrawingPolygon) {
@@ -365,6 +399,42 @@ fun MapScreen(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+            }
+
+            AnimatedVisibility(visible = uiState.routeState.isBuildingRoute) {
+                RouteBuilderBar(
+                    routeState = uiState.routeState,
+                    onAddCrosshairPoint = { viewModel.addRouteWaypoint() },
+                    onBuildAutoLoop = viewModel::buildAutoHuntingRoute,
+                    onStartNavigation = {
+                        val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        if (!hasPerm) {
+                            locationPermissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                                ),
+                            )
+                        }
+                        viewModel.startRouteNavigation()
+                    },
+                    onUndo = viewModel::undoLastRouteWaypoint,
+                    onClear = viewModel::clearRoute,
+                    onClose = viewModel::toggleRouteBuilder,
+                )
+            }
+
+            AnimatedVisibility(visible = uiState.routeState.isNavigating) {
+                ActiveRouteNavigationHud(
+                    routeState = uiState.routeState,
+                    onToggleVoice = viewModel::toggleRouteVoiceGuidance,
+                    onSkipNext = viewModel::skipToNextRouteWaypoint,
+                    onStop = {
+                        voiceAssistant.stop()
+                        viewModel.stopRouteNavigation()
+                    },
+                )
             }
 
             AnimatedVisibility(visible = uiState.selectedMacroZone != null) {
